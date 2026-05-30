@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book-Porto | Caderno Digital (Online)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Biblioteca para exportar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Estilo da Folha A4 */
+        .a4-page {
+            width: 100%;
+            max-width: 21cm;
+            min-height: 29.7cm;
+            background: white;
+            margin: 0 auto;
+            padding: 2.5cm;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border-radius: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .a4-page {
+                padding: 1.5rem;
+                min-height: calc(100vh - 200px);
+            }
+        }
+
+        /* Editor Personalizado */
+        .editor-content:focus {
+            outline: none;
+        }
+        
+        .editor-content {
+            min-height: 20cm;
+            line-height: 1.6;
+            color: #374151;
+        }
+
+        .editor-content p { margin-bottom: 1em; }
+        .editor-content h1, .editor-content h2, .editor-content h3 { font-weight: bold; margin-bottom: 0.5em; margin-top: 1em; }
+        .editor-content h1 { font-size: 2em; }
+        .editor-content h2 { font-size: 1.5em; }
+        .editor-content ul { list-style-type: disc; margin-left: 2rem; margin-bottom: 1em; }
+        .editor-content ol { list-style-type: decimal; margin-left: 2rem; margin-bottom: 1em; }
+        .editor-content img { max-width: 100%; height: auto; border-radius: 4px; margin: 1em 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .editor-content hr { border: 0; border-top: 2px solid #e5e7eb; margin: 2em 0; }
+        .editor-content a { color: #2563eb; text-decoration: underline; }
+        
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Utilitário para ocultar barra de rolagem mas permitir scroll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Loader */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-gray-800">
+
+    <!-- OVERLAY DE CARREGAMENTO -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900 z-[100] flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="loader mb-4"></div>
+        <h2 class="text-white text-xl font-semibold" id="loading-text">A conectar à nuvem...</h2>
+        <p class="text-slate-400 text-sm mt-2">Book-Porto Online</p>
+    </div>
+
+    <!-- OVERLAY MOBILE -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden transition-opacity lg:hidden" onclick="window.toggleSidebar()"></div>
+
+    <!-- MENU LATERAL (SIDEBAR) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 text-slate-300 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col lg:relative lg:translate-x-0 shadow-2xl">
+        <div class="h-16 flex items-center px-6 bg-slate-950 border-b border-slate-800 shadow-md">
+            <i class="ph ph-anchor text-blue-400 text-2xl mr-3"></i>
+            <h1 class="text-xl font-bold text-white tracking-wider">Book-Porto</h1>
+            <button class="ml-auto lg:hidden text-slate-400 hover:text-white" onclick="window.toggleSidebar()">
+                <i class="ph ph-x text-xl"></i>
+            </button>
+        </div>
+
+        <div class="p-4 border-b border-slate-800 flex flex-col gap-2">
+            <button onclick="window.openSubjectModal()" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white py-2.5 px-4 rounded-lg font-medium transition-colors shadow-lg shadow-blue-900/20">
+                <i class="ph ph-plus-circle text-lg"></i>
+                Nova Matéria
+            </button>
+            <button onclick="window.setView('schedule')" class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 py-2.5 px-4 rounded-lg font-medium transition-colors">
+                <i class="ph ph-calendar text-lg"></i>
+                Horário Semanal
+            </button>
+<button onclick="window.setView('mural')" class="w-full flex items-center justify-center gap-2 bg-yellow-600 hover:bg-yellow-500 text-white py-2.5 px-4 rounded-lg font-medium transition-colors shadow-lg shadow-yellow-900/20 mt-1">
+                <i class="ph ph-push-pin text-lg"></i>
+                Mural de Informes
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1 no-scrollbar" id="subject-list">
+            <!-- Lista de matérias renderizada via JS -->
+            <div class="text-center text-slate-500 text-sm mt-4">A carregar matérias...</div>
+        </div>
+        
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-500 flex justify-between items-center">
+            <span>Curso Técnico em Portos</span>
+            <i class="ph ph-cloud-check text-green-500 text-lg" title="Sincronizado na Nuvem"></i>
+        </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-screen w-full bg-slate-50 relative">
+        
+        <!-- CABEÇALHO DA PÁGINA -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 shadow-sm z-10 shrink-0">
+            <div class="flex items-center">
+                <button class="mr-4 text-gray-500 hover:text-gray-900 lg:hidden p-1 rounded-md hover:bg-gray-100 transition-colors" onclick="window.toggleSidebar()">
+                    <i class="ph ph-list text-2xl"></i>
+                </button>
+                <h2 id="current-view-title" class="text-lg font-semibold text-slate-800 truncate max-w-[200px] sm:max-w-md">Início</h2>
+            </div>
+            
+            <div id="header-actions" class="flex items-center gap-2">
+                <!-- Ações do cabeçalho renderizadas via JS -->
+            </div>
+        </header>
+
+        <!-- ÁREA DE CONTEÚDO DINÂMICA -->
+        <div class="flex-1 overflow-y-auto relative" id="main-content">
+            <!-- View Inicial -->
+            <div id="view-empty" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6 text-blue-600">
+                    <i class="ph ph-books text-5xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Bem-vindo ao Book-Porto</h2>
+                <p class="text-slate-500 max-w-md mb-8">O seu caderno digital agora guardado na nuvem. Selecione uma matéria no menu lateral ou crie uma nova para começar a registar os seus apontamentos.</p>
+                <button onclick="window.openSubjectModal()" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-6 rounded-lg font-medium transition-colors shadow-md">
+                    Criar Primeira Matéria
+                </button>
+            </div>
+
+            <!-- View Lista de Anotações -->
+            <div id="view-notes-list" class="hidden p-6 max-w-5xl mx-auto w-full">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 border-b border-gray-200 pb-4 mt-4 gap-4">
+                    <div>
+                        <p class="text-sm text-blue-600 font-semibold uppercase tracking-wider mb-1">Apontamentos Guardados</p>
+                        <h1 id="subject-title-display" class="text-3xl font-bold text-slate-900">Nome da Matéria</h1>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="window.deleteCurrentSubject()" class="flex-1 sm:flex-none flex justify-center items-center gap-2 bg-white border border-red-200 hover:bg-red-50 text-red-600 py-2 px-4 rounded-lg font-medium transition-colors">
+                            <i class="ph ph-trash text-lg"></i>
+                        </button>
+                        <button onclick="window.createNewNote()" class="flex-1 sm:flex-none flex justify-center items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white py-2 px-5 rounded-lg font-medium transition-colors shadow-md">
+                            <i class="ph ph-file-plus text-lg"></i>
+                            <span>Nova Aula</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Cards de anotações renderizados via JS -->
+                </div>
+                
+                <div id="empty-notes-msg" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <i class="ph ph-file-dashed text-5xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">Ainda não existem notas para esta matéria.</p>
+                </div>
+            </div>
+
+            <!-- View Horário Semanal -->
+            <div id="view-schedule" class="hidden p-4 sm:p-6 max-w-6xl mx-auto w-full">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 border-b border-gray-200 pb-4 mt-4 gap-4">
+                    <div>
+                        <p class="text-sm text-blue-600 font-semibold uppercase tracking-wider mb-1">Organização</p>
+                        <h1 class="text-3xl font-bold text-slate-900">Horário Semanal</h1>
+                    </div>
+                    <button onclick="window.saveSchedule()" id="btn-save-schedule" class="flex-1 sm:flex-none flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2 px-5 rounded-lg font-medium transition-colors shadow-md">
+                        <i class="ph ph-cloud-arrow-up text-lg"></i>
+                        <span>Guardar Horário</span>
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-gray-200 text-slate-600">
+                                <th class="p-3 font-semibold text-center w-16 border-r border-gray-200">Aula</th>
+                                <th class="p-3 font-semibold border-r border-gray-200 text-center">Segunda</th>
+                                <th class="p-3 font-semibold border-r border-gray-200 text-center">Terça</th>
+                                <th class="p-3 font-semibold border-r border-gray-200 text-center">Quarta</th>
+                                <th class="p-3 font-semibold border-r border-gray-200 text-center">Quinta</th>
+                                <th class="p-3 font-semibold text-center">Sexta</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-tbody">
+                            <!-- Gerado via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+<!-- View Mural de Informes -->
+            <div id="view-mural" class="hidden p-4 sm:p-6 max-w-6xl mx-auto w-full">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 border-b border-gray-200 pb-4 mt-4 gap-4">
+                    <div>
+                        <p class="text-sm text-yellow-600 font-semibold uppercase tracking-wider mb-1">Avisos e Lembretes</p>
+                        <h1 class="text-3xl font-bold text-slate-900">Mural de Informes</h1>
+                    </div>
+                    <button onclick="window.openPostitModal()" class="flex-1 sm:flex-none flex justify-center items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 py-2 px-5 rounded-lg font-bold transition-colors shadow-md">
+                        <i class="ph ph-plus text-lg font-bold"></i>
+                        <span>Criar Informe</span>
+                    </button>
+                </div>
+                
+                <div id="mural-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 items-start">
+                    <!-- Post-its renderizados via JS -->
+                </div>
+                
+                <div id="empty-mural-msg" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <i class="ph ph-push-pin-slash text-5xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">O mural está vazio. Fixe o seu primeiro informe!</p>
+                </div>
+            </div>
+            <!-- View Editor de Texto (Folha A4) -->
+            <div id="view-editor" class="hidden bg-slate-200 min-h-full py-8 px-4 sm:px-8">
+                
+                <!-- Barra de Ferramentas Expandida -->
+                <div class="max-w-[21cm] mx-auto bg-white rounded-t-lg border-b border-gray-200 p-2 sm:p-3 shadow-md flex flex-wrap items-center gap-2 sticky top-0 z-20">
+                    
+                    <!-- Formatação de Texto -->
+                    <div class="flex bg-slate-100 rounded-md p-1">
+                        <button onclick="window.execCmd('bold')" class="p-1.5 rounded hover:bg-white text-gray-700 shadow-sm transition-all" title="Negrito">
+                            <i class="ph ph-text-b font-bold text-lg"></i>
+                        </button>
+                        <button onclick="window.execCmd('italic')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Itálico">
+                            <i class="ph ph-text-italic text-lg"></i>
+                        </button>
+                        <button onclick="window.execCmd('underline')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Sublinhado">
+                            <i class="ph ph-text-underline text-lg"></i>
+                        </button>
+                        <button onclick="window.execCmd('strikeThrough')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Riscado">
+                            <i class="ph ph-text-strikethrough text-lg"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Cores -->
+                    <div class="flex items-center bg-slate-100 rounded-md p-1 px-2 gap-3">
+                        <div class="flex items-center gap-1" title="Cor do Texto">
+                            <i class="ph ph-palette text-gray-600"></i>
+                            <input type="color" id="textColor" class="w-5 h-5 p-0 border-0 rounded cursor-pointer" value="#374151" onchange="window.execCmd('foreColor', this.value)">
+                        </div>
+                        <div class="w-px h-4 bg-gray-300"></div>
+                        <div class="flex items-center gap-1" title="Cor de Fundo (Marcador)">
+                            <i class="ph ph-highlighter text-gray-600"></i>
+                            <input type="color" id="bgColor" class="w-5 h-5 p-0 border-0 rounded cursor-pointer" value="#ffff00" onchange="window.highlightColor(this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Alinhamento -->
+                    <div class="flex bg-slate-100 rounded-md p-1 hidden sm:flex">
+                        <button onclick="window.execCmd('justifyLeft')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Alinhar à Esquerda"><i class="ph ph-text-align-left text-lg"></i></button>
+                        <button onclick="window.execCmd('justifyCenter')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Centralizar"><i class="ph ph-text-align-center text-lg"></i></button>
+                        <button onclick="window.execCmd('justifyRight')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Alinhar à Direita"><i class="ph ph-text-align-right text-lg"></i></button>
+                    </div>
+
+                    <!-- Listas -->
+                    <div class="flex bg-slate-100 rounded-md p-1">
+                        <button onclick="window.execCmd('insertUnorderedList')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Lista"><i class="ph ph-list-bullets text-lg"></i></button>
+                        <button onclick="window.execCmd('insertOrderedList')" class="p-1.5 rounded hover:bg-white text-gray-700 hover:shadow-sm transition-all" title="Lista Numerada"><i class="ph ph-list-numbers text-lg"></i></button>
+                    </div>
+
+                    <!-- Inserir Elementos Especiais -->
+                    <div class="flex bg-blue-50 rounded-md p-1 border border-blue-100 ml-auto">
+                        <button onclick="window.insertLink()" class="p-1.5 rounded hover:bg-white text-blue-700 hover:shadow-sm transition-all" title="Adicionar Link"><i class="ph ph-link text-lg"></i></button>
+                        <button onclick="window.execCmd('insertHorizontalRule')" class="p-1.5 rounded hover:bg-white text-blue-700 hover:shadow-sm transition-all" title="Linha Horizontal (Separador)"><i class="ph ph-minus text-lg"></i></button>
+                        
+                        <!-- Input escondido para imagens -->
+                        <input type="file" id="image-upload" class="hidden" accept="image/*" onchange="window.handleImageUpload(event)">
+                        <button onclick="document.getElementById('image-upload').click()" class="p-1.5 rounded hover:bg-white text-blue-700 hover:shadow-sm transition-all flex items-center gap-1 px-2 font-medium text-sm" title="Inserir Imagem">
+                            <i class="ph ph-image text-lg"></i> <span class="hidden xl:inline">Imagem</span>
+                        </button>
+
+                        <!-- Input escondido para Anexos (PDF, DOC, HTML) -->
+                        <input type="file" id="file-upload" class="hidden" accept=".pdf,.doc,.docx,.html" onchange="window.handleFileUpload(event)" multiple>
+                        <button onclick="document.getElementById('file-upload').click()" class="p-1.5 rounded hover:bg-white text-indigo-700 hover:shadow-sm transition-all flex items-center gap-1 px-2 font-medium text-sm border-l border-blue-200 ml-1" title="Anexar Arquivos (PDF, DOC, HTML)">
+                            <i class="ph ph-paperclip text-lg"></i> <span class="hidden md:inline">Anexo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Papel A4 -->
+                <div class="a4-page rounded-t-none relative" id="printable-area">
+                    <!-- Cabeçalho do Documento -->
+                    <div class="border-b-2 border-slate-200 pb-6 mb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div class="flex-1">
+                            <input type="text" id="note-title-input" placeholder="Título da Aula..." class="w-full text-3xl font-bold text-slate-800 placeholder-slate-300 border-none outline-none focus:ring-0 p-0 bg-transparent">
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-sm font-medium text-slate-500 uppercase tracking-widest" id="note-subject-tag">MATÉRIA</p>
+                            <p class="text-slate-400 text-sm mt-1" id="note-date-display">00/00/0000</p>
+                        </div>
+                    </div>
+
+                    <!-- Recipiente para Arquivos Anexados -->
+                    <div id="attachments-container" class="flex flex-wrap gap-3 mb-6 relative z-10">
+                        <!-- Anexos renderizados aqui via JS -->
+                    </div>
+
+                    <!-- Área Editável -->
+                    <div id="editor-content" class="editor-content" contenteditable="true" placeholder="Comece a digitar os seus apontamentos da aula aqui..."></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL NOVA MATÉRIA -->
+<!-- MODAL POST-IT -->
+    <div id="modal-postit" class="fixed inset-0 bg-black bg-opacity-60 z-[60] hidden flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-95" id="modal-postit-content">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-lg font-semibold text-slate-800" id="postit-modal-title">Novo Informe</h3>
+                <button onclick="window.closePostitModal()" class="text-gray-400 hover:text-gray-700">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <input type="hidden" id="postit-id">
+                
+                <label class="block text-sm font-medium text-gray-700 mb-2">Cor do Post-it</label>
+                <div class="flex gap-3 mb-5">
+                    <button onclick="window.selectPostitColor('bg-yellow-200')" class="w-8 h-8 rounded-full bg-yellow-200 border-2 border-gray-800 transition-transform color-btn" id="color-bg-yellow-200"></button>
+                    <button onclick="window.selectPostitColor('bg-green-200')" class="w-8 h-8 rounded-full bg-green-200 border-2 border-transparent transition-transform color-btn" id="color-bg-green-200"></button>
+                    <button onclick="window.selectPostitColor('bg-blue-200')" class="w-8 h-8 rounded-full bg-blue-200 border-2 border-transparent transition-transform color-btn" id="color-bg-blue-200"></button>
+                    <button onclick="window.selectPostitColor('bg-pink-200')" class="w-8 h-8 rounded-full bg-pink-200 border-2 border-transparent transition-transform color-btn" id="color-bg-pink-200"></button>
+                    <input type="hidden" id="postit-color" value="bg-yellow-200">
+                </div>
+
+                <label class="block text-sm font-medium text-gray-700 mb-2">Título (Opcional)</label>
+                <input type="text" id="postit-title" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 outline-none transition-shadow mb-4" placeholder="Ex: Reunião Adiada">
+                
+                <label class="block text-sm font-medium text-gray-700 mb-2">Mensagem do Informe</label>
+                <textarea id="postit-content" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 outline-none transition-shadow resize-none" placeholder="Escreva o aviso aqui..."></textarea>
+                
+                <div class="mt-6 flex justify-end gap-3">
+                    <button onclick="window.closePostitModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Cancelar</button>
+                    <button onclick="window.savePostit()" id="btn-save-postit" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-yellow-950 font-medium rounded-lg transition-colors shadow-md flex items-center gap-2">Fixar no Mural</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="modal-subject" class="fixed inset-0 bg-black bg-opacity-60 z-[60] hidden flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-95" id="modal-subject-content">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-lg font-semibold text-slate-800">Registar Nova Matéria</h3>
+                <button onclick="window.closeSubjectModal()" class="text-gray-400 hover:text-gray-700">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <label for="subject-name" class="block text-sm font-medium text-gray-700 mb-2">Nome da Matéria</label>
+                <input type="text" id="subject-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow" placeholder="Ex: Gestão Portuária" onkeypress="window.handleSubjectKeyPress(event)">
+                <div class="mt-6 flex justify-end gap-3">
+                    <button onclick="window.closeSubjectModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Cancelar</button>
+                    <button onclick="window.saveSubject()" id="btn-save-subject" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors shadow-md flex items-center gap-2">Guardar na Nuvem</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODAL CONFIRMAÇÃO DE APAGAR -->
+    <div id="modal-delete" class="fixed inset-0 bg-black bg-opacity-60 z-[60] hidden flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden transform transition-all scale-95" id="modal-delete-content">
+            <div class="p-6 text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600">
+                    <i class="ph ph-warning text-3xl"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-2">Apagar Item?</h3>
+                <p class="text-slate-500 text-sm mb-6" id="delete-msg-text">Tem a certeza que deseja apagar este item? Esta ação não pode ser desfeita.</p>
+                <div class="flex justify-center gap-3">
+                    <button onclick="window.closeDeleteModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Cancelar</button>
+                    <button onclick="window.confirmDelete()" id="btn-confirm-delete" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors shadow-md">Sim, Apagar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL MIGRAÇÃO DE DADOS LOCAIS -->
+    <div id="modal-migration" class="fixed inset-0 bg-slate-900 bg-opacity-90 z-[200] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="p-6 bg-blue-600 text-white flex items-center gap-3">
+                <i class="ph ph-cloud-arrow-up text-4xl"></i>
+                <div>
+                    <h3 class="text-xl font-bold">Transferir Dados Locais</h3>
+                    <p class="text-blue-100 text-sm mt-1">Detetámos que tem aulas guardadas no seu navegador.</p>
+                </div>
+            </div>
+            <div class="p-6">
+                <p class="text-slate-600 mb-4">Deseja copiar todas as suas matérias, aulas e horário do armazenamento local deste computador para o seu banco de dados online?</p>
+                <div class="bg-yellow-50 border border-yellow-200 p-3 rounded-lg text-sm text-yellow-800 mb-6 flex gap-2">
+                    <i class="ph ph-info text-xl"></i>
+                    <span>Atenção: Apenas o texto das aulas será transferido. Ficheiros PDF, imagens e outros anexos pesados serão ignorados para evitar duplicados e poupar espaço na sua Nuvem.</span>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button onclick="window.declineMigration()" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">Não, limpar local e usar apenas Nuvem</button>
+                    <button onclick="window.startMigration()" id="btn-start-migration" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors shadow-md font-medium">Sim, transferir para a Nuvem</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-[70] flex items-center gap-3">
+        <i id="toast-icon" class="ph ph-check-circle text-green-400 text-xl"></i>
+        <span id="toast-msg">Ação realizada com sucesso!</span>
+    </div>
+
+    <!-- MÓDULO FIREBASE E LÓGICA CLOUD -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, updateDoc, doc, deleteDoc, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuração Oficial fornecida
+        const firebaseConfigObj = {
+            apiKey: "AIzaSyDEvUYtoX6I1UCwDj3cGg83uIcUtJ0yCBU",
+            authDomain: "demandas-de-micro-onibus.firebaseapp.com",
+            projectId: "demandas-de-micro-onibus",
+            storageBucket: "demandas-de-micro-onibus.firebasestorage.app",
+            messagingSenderId: "290370030937",
+            appId: "1:290370030937:web:77be250e6ab8e07932d048",
+            measurementId: "G-C9EKH0V13X"
+        };
+
+        const app = initializeApp(firebaseConfigObj);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Assegurar que o ID da app corresponde SEMPRE à configuração do Firebase para evitar erros de permissões!
+        const currentAppId = 'book-porto-online-app';
+        let currentUserId = null;
+        let listenersUnsubscribe = [];
+
+        // --- CONSTANTES E ESTADO ---
+        const iconsList = ['ph-folder', 'ph-book-bookmark', 'ph-compass', 'ph-anchor', 'ph-briefcase', 'ph-chart-line-up', 'ph-map-trifold', 'ph-container'];
+
+        let state = {
+            subjects: [],
+            notes: [],
+postits: [],
+            schedule: {
+                segunda: ['', '', '', '', '', ''],
+                terca: ['', '', '', '', '', ''],
+                quarta: ['', '', '', '', '', ''],
+                quinta: ['', '', '', '', '', ''],
+                sexta: ['', '', '', '', '', '']
+            },
+            currentSubjectId: null,
+            currentNoteId: null,
+            currentAttachments: [], 
+            view: 'empty', 
+            itemToDelete: null 
+        };
+
+        // --- AUTENTICAÇÃO E LISTENERS ---
+        async function initAuth() {
+            try {
+                // Forçar login anónimo para evitar confusão de tokens
+                await signInAnonymously(auth);
+            } catch (error) {
+                console.error("Erro na autenticação:", error);
+                showToast('Erro ao conectar à nuvem.', 'error');
+                hideLoader();
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // RECUPERAÇÃO DE DADOS: Força o uso do seu UID antigo onde as notas estão salvas
+                currentUserId = "SDbV5nvUaHODn5qxBnEAh7SsGfq2";
+                checkLocalDataMigration();
+            } else {
+                currentUserId = null;
+                listenersUnsubscribe.forEach(unsub => unsub());
+                listenersUnsubscribe = [];
+                
+                // Efectua o login anónimo de forma independente e controlada
+                signInAnonymously(auth).catch(error => {
+                    console.error("Erro no Auth:", error);
+                    document.getElementById('loading-overlay').classList.add('hidden');
+                    showToast('Erro de permissão no Login Anónimo. Verifique as configurações na nuvem.', 'error');
+                });
+            }
+        });
+
+        // --- FUNÇÕES DE REDUÇÃO DE TAMANHO DE DADOS ---
+        function compressHTMLContent(html) {
+            return html.replace(/<!--[\s\S]*?-->/g, '').trim();
+        }
+
+        function sanitizeNoteForFirestore(note) {
+            let sanitizedNote = { ...note };
+            let estimatedSize = new Blob([JSON.stringify(sanitizedNote)]).size;
+            
+            if (estimatedSize > 900000) {
+                console.warn(`A nota ${note.title} excede 900KB.`);
+                
+                if (sanitizedNote.attachments && sanitizedNote.attachments.length > 0) {
+                    sanitizedNote.attachments = [];
+                    estimatedSize = new Blob([JSON.stringify(sanitizedNote)]).size;
+                }
+
+                if (estimatedSize > 900000 && sanitizedNote.content) {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = sanitizedNote.content;
+                    const imgs = tempDiv.querySelectorAll('img');
+                    imgs.forEach(img => img.remove());
+                    sanitizedNote.content = tempDiv.innerHTML + "<p><em>[Imagens removidas devido a limite de armazenamento]</em></p>";
+                }
+            }
+            return sanitizedNote;
+        }
+
+        // --- SISTEMA DE MIGRAÇÃO ---
+        function checkLocalDataMigration() {
+            try {
+                const localDataStr = localStorage.getItem('book_porto_local_data');
+                if (localDataStr) {
+                    const localData = JSON.parse(localDataStr);
+                    const hasSubjects = localData.subjects && localData.subjects.length > 0;
+                    const hasNotes = localData.notes && localData.notes.length > 0;
+                    
+                    if (hasSubjects || hasNotes) {
+                        document.getElementById('loading-overlay').classList.add('hidden');
+                        document.getElementById('modal-migration').classList.remove('hidden');
+                        return; 
+                    }
+                }
+            } catch (e) {
+                console.warn("Erro ao ler localstorage", e);
+            }
+            
+            setupDatabaseListeners();
+        }
+
+        window.declineMigration = function() {
+            localStorage.removeItem('book_porto_local_data');
+            document.getElementById('modal-migration').classList.add('hidden');
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            setupDatabaseListeners();
+        };
+
+        window.startMigration = async function() {
+            const btn = document.getElementById('btn-start-migration');
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> A copiar para a nuvem...';
+            btn.disabled = true;
+
+            try {
+                const localData = JSON.parse(localStorage.getItem('book_porto_local_data'));
+                let idMapping = {}; 
+                
+                const saveDocWithRetry = async (colRef, data, retries = 3) => {
+                    for(let i=0; i<retries; i++) {
+                        try {
+                            return await addDoc(colRef, data);
+                        } catch (e) {
+                            if (i === retries -1) throw e;
+                            console.warn(`Falha na tentativa ${i+1}. Tentando de novo em 1s...`, e);
+                            await new Promise(r => setTimeout(r, 1000));
+                        }
+                    }
+                };
+
+                // 0. Buscar dados já existentes na nuvem para evitar duplicados
+                const existingSubjectsSnap = await getDocs(collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'subjects'));
+                const existingSubjects = existingSubjectsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+                const existingNotesSnap = await getDocs(collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes'));
+                const existingNotes = existingNotesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+                // 1. Migrar Matérias
+                if (localData.subjects && localData.subjects.length > 0) {
+                    console.log(`A iniciar migração de ${localData.subjects.length} matérias...`);
+                    for (let sub of localData.subjects) {
+                        try {
+                            const subNameLower = sub.name.trim().toLowerCase();
+                            // Verifica se a matéria já existe na nuvem
+                            const found = existingSubjects.find(s => s.name.trim().toLowerCase() === subNameLower);
+                            
+                            if (found) {
+                                console.log(`Matéria "${sub.name}" já existe na nuvem. Fundindo dados.`);
+                                idMapping[sub.id] = found.id;
+                            } else {
+                                const subRef = await saveDocWithRetry(collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'subjects'), {
+                                    name: sub.name,
+                                    icon: sub.icon || 'ph-book-bookmark'
+                                });
+                                idMapping[sub.id] = subRef.id;
+                                existingSubjects.push({ id: subRef.id, name: sub.name }); 
+                            }
+                        } catch(err) {
+                            throw new Error(`Falha na matéria ${sub.name}: ${err.message}`);
+                        }
+                    }
+                }
+
+                // 2. Migrar Notas (Ignorando anexos pesados e imagens)
+                if (localData.notes && localData.notes.length > 0) {
+                    console.log(`A iniciar migração de ${localData.notes.length} notas...`);
+                    for (let note of localData.notes) {
+                        let mappedSubjectId = idMapping[note.subjectId] || note.subjectId;
+                        let noteTitle = (note.title || 'Sem título').trim();
+                        
+                        // Verifica se já existe uma nota com mesmo título e matéria para evitar duplicados
+                        const foundNote = existingNotes.find(n => n.title.trim() === noteTitle && n.subjectId === mappedSubjectId);
+                        
+                        if (foundNote) {
+                            console.log(`Nota "${noteTitle}" já existe na nuvem. Ignorando.`);
+                            continue; 
+                        }
+
+                        // Força a remoção de imagens do conteúdo HTML para a migração
+                        let cleanContent = compressHTMLContent(note.content || '');
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = cleanContent;
+                        const imgs = tempDiv.querySelectorAll('img');
+                        let hasRemovedMedia = false;
+
+                        if (imgs.length > 0) {
+                            imgs.forEach(img => img.remove());
+                            hasRemovedMedia = true;
+                            cleanContent = tempDiv.innerHTML;
+                        }
+
+                        if (note.attachments && note.attachments.length > 0) {
+                            hasRemovedMedia = true;
+                        }
+
+                        if (hasRemovedMedia) {
+                            cleanContent += "<p><br><em><span style='color: #ef4444;'>[Aviso: Imagens e ficheiros anexados na versão local foram ignorados durante a migração para a nuvem]</span></em></p>";
+                        }
+
+                        let noteToSave = {
+                            subjectId: mappedSubjectId, 
+                            title: noteTitle,
+                            content: cleanContent,
+                            attachments: [], // Ignora todos os PDFs/HTMLs anexos
+                            date: note.date || Date.now()
+                        };
+
+                        // Prevenção extra de tamanho
+                        noteToSave = sanitizeNoteForFirestore(noteToSave);
+
+                        try {
+                            const newNoteRef = await saveDocWithRetry(collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes'), noteToSave);
+                            existingNotes.push({ id: newNoteRef.id, title: noteTitle, subjectId: mappedSubjectId });
+                        } catch (err) {
+                            throw new Error(`Falha na nota ${note.title}: ${err.message}`);
+                        }
+                    }
+                }
+
+                // 3. Migrar Horário
+                if (localData.schedule) {
+                    console.log("A migrar horário...");
+                    try {
+                        const scheduleRef = doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'settings', 'schedule');
+                        await setDoc(scheduleRef, { schedule: localData.schedule });
+                    } catch (err) {
+                         throw new Error(`Falha no horário: ${err.message}`);
+                    }
+                }
+
+                localStorage.setItem('book_porto_local_data_backup', JSON.stringify(localData)); 
+                localStorage.removeItem('book_porto_local_data');
+
+                document.getElementById('modal-migration').classList.add('hidden');
+                document.getElementById('loading-overlay').classList.remove('hidden');
+                showToast('Dados transferidos com sucesso para a Nuvem!');
+                setupDatabaseListeners();
+
+            } catch (error) {
+                console.error("Erro DETALHADO na Migração:", error);
+                
+                let msg = "Ocorreu um erro durante a transferência. Tente novamente.";
+                if (error.message.includes('permission-denied')) {
+                    msg = "Erro de Permissão (Firestore). Tem a certeza de que ativou o Modo de Teste nas Regras?";
+                } else if (error.message.includes('longer than 1048487 bytes')) {
+                    msg = "Erro: Um dos seus documentos é grande demais para a Nuvem (> 1MB). Feche isto, remova imagens pesadas das aulas e tente novamente.";
+                } else if (error.message.includes('Falha na')) {
+                    msg = error.message;
+                }
+
+                alert(msg + "\n\n(Verifique a Consola do navegador (F12) para detalhes técnicos).");
+                btn.innerHTML = 'Tentar Novamente';
+                btn.disabled = false;
+            }
+        };
+
+        // --- SISTEMA DA NUVEM (FIRESTORE) ---
+        function setupDatabaseListeners() {
+            if (!currentUserId) return;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            document.getElementById('loading-text').textContent = "A carregar dados da nuvem...";
+
+            // Garantia para esconder o loader independentemente da coleção ter ou não dados iniciais
+            setTimeout(hideLoader, 3000); 
+
+            listenersUnsubscribe.forEach(unsub => unsub());
+            listenersUnsubscribe = [];
+
+            const subjectsRef = collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'subjects');
+            const unsubSubjects = onSnapshot(subjectsRef, (snapshot) => {
+                state.subjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderSidebar();
+                updateViewData();
+                hideLoader();
+            }, (error) => {
+                console.error(error);
+                if(error.code === 'permission-denied') showToast('Sem permissão de leitura. Altere as regras do Firestore.', 'error');
+                hideLoader();
+            });
+            listenersUnsubscribe.push(unsubSubjects);
+
+            const notesRef = collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes');
+            const unsubNotes = onSnapshot(notesRef, (snapshot) => {
+                state.notes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderSidebar(); 
+                if (state.view === 'list') renderNotesList();
+            }, (error) => {
+                console.error("Erro ao ler notas:", error);
+            });
+            listenersUnsubscribe.push(unsubNotes);
+
+            const scheduleRef = doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'settings', 'schedule');
+            const unsubSchedule = onSnapshot(scheduleRef, (docSnap) => {
+                if (docSnap.exists() && docSnap.data().schedule) {
+                    state.schedule = docSnap.data().schedule;
+                    if (state.view === 'schedule') renderSchedule();
+                }
+            }, (error) => {
+                console.error("Erro ao ler horário:", error);
+            });
+            listenersUnsubscribe.push(unsubSchedule);
+
+            // Listener para o Mural de Informes
+            const postitsRef = collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'postits');
+            const unsubPostits = onSnapshot(postitsRef, (snapshot) => {
+                state.postits = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                if (state.view === 'mural') renderMural();
+            });
+            listenersUnsubscribe.push(unsubPostits);
+        }
+
+        function hideLoader() {
+            const loader = document.getElementById('loading-overlay');
+            if(loader && !loader.classList.contains('hidden')) {
+                loader.classList.add('opacity-0');
+                setTimeout(() => loader.classList.add('hidden'), 500);
+            }
+        }
+
+        // --- LÓGICA DE NAVEGAÇÃO E VIEWS ---
+        function setView(viewName) {
+            state.view = viewName;
+            updateViewData();
+            if(window.innerWidth < 1024 && viewName !== 'editor') window.toggleSidebar();
+        }
+        window.setView = setView;
+
+        function updateViewData() {
+            document.getElementById('view-empty').classList.add('hidden');
+            document.getElementById('view-mural').classList.add('hidden');
+            document.getElementById('view-notes-list').classList.add('hidden');
+            document.getElementById('view-editor').classList.add('hidden');
+            document.getElementById('view-schedule').classList.add('hidden');
+            
+            const headerActions = document.getElementById('header-actions');
+            const titleEl = document.getElementById('current-view-title');
+            headerActions.innerHTML = '';
+
+            renderSidebar();
+
+            if (state.view === 'empty' || (state.view === 'list' && !state.currentSubjectId)) {
+                state.view = 'empty';
+                document.getElementById('view-empty').classList.remove('hidden');
+                titleEl.textContent = 'Início';
+            } 
+            else if (state.view === 'schedule') {
+                document.getElementById('view-schedule').classList.remove('hidden');
+                titleEl.textContent = 'Horário Semanal';
+                state.currentSubjectId = null;
+                renderSchedule();
+            }
+            else if (state.view === 'mural') {
+                document.getElementById('view-mural').classList.remove('hidden');
+                titleEl.textContent = 'Mural de Informes';
+                state.currentSubjectId = null;
+                renderMural();
+            }
+            else if (state.view === 'list') {
+                const subject = state.subjects.find(s => s.id === state.currentSubjectId);
+                if(!subject) { setView('empty'); return; } 
+                
+                document.getElementById('view-notes-list').classList.remove('hidden');
+                titleEl.textContent = subject.name;
+                document.getElementById('subject-title-display').textContent = subject.name;
+                renderNotesList();
+            } 
+            else if (state.view === 'editor') {
+                document.getElementById('view-editor').classList.remove('hidden');
+                titleEl.textContent = state.currentNoteId ? 'A Editar Aula' : 'Nova Aula';
+                
+                let btnHtml = `
+                    <div class="flex items-center gap-2 mr-2 border-r border-gray-200 pr-4">
+                        <button onclick="window.exportHTML()" class="px-3 py-1.5 text-orange-600 hover:bg-orange-50 border border-orange-200 rounded-md transition-colors text-sm font-medium flex items-center gap-1" title="Descarregar como HTML">
+                            <i class="ph ph-file-html"></i> <span class="hidden sm:inline">HTML</span>
+                        </button>
+                        <button onclick="window.exportPDF()" class="px-3 py-1.5 text-red-600 hover:bg-red-50 border border-red-200 rounded-md transition-colors text-sm font-medium flex items-center gap-1" title="Descarregar como PDF">
+                            <i class="ph ph-file-pdf"></i> <span class="hidden sm:inline">PDF</span>
+                        </button>
+                        <button onclick="window.exportWord()" class="px-3 py-1.5 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-md transition-colors text-sm font-medium flex items-center gap-1" title="Descarregar como Word">
+                            <i class="ph ph-file-doc"></i> <span class="hidden sm:inline">Word</span>
+                        </button>
+                    </div>
+                    <button onclick="window.setView('list')" class="px-3 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-sm font-medium flex items-center gap-1">
+                        <i class="ph ph-arrow-left"></i> Voltar
+                    </button>
+                    <button onclick="window.saveNote()" id="btn-save-note" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors shadow-sm text-sm font-medium flex items-center gap-2">
+                        <i class="ph ph-cloud-arrow-up"></i> Guardar na Nuvem
+                    </button>
+                `;
+                
+                if (state.currentNoteId) {
+                    btnHtml = `
+                        <button onclick="window.openDeleteModal('note', '${state.currentNoteId}')" class="px-2 py-1.5 text-red-500 hover:bg-red-50 rounded-md transition-colors mr-2">
+                            <i class="ph ph-trash text-lg"></i>
+                        </button>
+                    ` + btnHtml;
+                }
+                
+                headerActions.innerHTML = btnHtml;
+            }
+        }
+
+        window.selectSubject = function(id) {
+            state.currentSubjectId = id;
+            setView('list');
+        };
+
+        window.createNewNote = function() {
+            state.currentNoteId = null;
+            state.currentAttachments = [];
+            document.getElementById('note-title-input').value = '';
+            document.getElementById('editor-content').innerHTML = '<p><br></p>';
+            
+            const subject = state.subjects.find(s => s.id === state.currentSubjectId);
+            document.getElementById('note-subject-tag').textContent = subject.name;
+            document.getElementById('note-date-display').textContent = formatDate(Date.now());
+            
+            renderAttachments();
+            setView('editor');
+            setTimeout(() => document.getElementById('note-title-input').focus(), 100);
+        };
+
+        window.openNote = function(id) {
+            state.currentNoteId = id;
+            const note = state.notes.find(n => n.id === id);
+            const subject = state.subjects.find(s => s.id === state.currentSubjectId);
+            
+            if(!note || !subject) return;
+
+            state.currentAttachments = note.attachments ? [...note.attachments] : [];
+            
+            document.getElementById('note-title-input').value = note.title || '';
+            document.getElementById('editor-content').innerHTML = note.content || '<p><br></p>';
+            document.getElementById('note-subject-tag').textContent = subject.name;
+            document.getElementById('note-date-display').textContent = formatDate(note.date);
+            
+            renderAttachments();
+            setView('editor');
+        };
+
+        // --- SALVAMENTO NA NUVEM FIRESTORE ---
+        window.saveSubject = async function() {
+            const input = document.getElementById('subject-name');
+            const name = input.value.trim();
+            const btn = document.getElementById('btn-save-subject');
+            
+            if (!name || !currentUserId) { input.focus(); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> A guardar...';
+
+            try {
+                const subjectsRef = collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'subjects');
+                const newDocRef = await addDoc(subjectsRef, {
+                    name: name,
+                    icon: iconsList[Math.floor(Math.random() * iconsList.length)]
+                });
+                
+                window.closeSubjectModal();
+                showToast('Matéria registada na Nuvem!');
+                window.selectSubject(newDocRef.id);
+            } catch (error) {
+                console.error(error);
+                if (error.code === 'permission-denied') {
+                    showToast('Permissão de Gravação Negada. Vá ao Firebase e ative o Modo Teste.', 'error');
+                } else {
+                    showToast('Erro ao guardar matéria.', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Guardar na Nuvem';
+            }
+        };
+
+        window.saveNote = async function() {
+            if (!state.currentSubjectId || !currentUserId) return;
+
+            const titleInput = document.getElementById('note-title-input').value.trim();
+            let content = document.getElementById('editor-content').innerHTML;
+            const title = titleInput === '' ? 'Aula sem título' : titleInput;
+            const btn = document.getElementById('btn-save-note');
+
+            btn.disabled = true;
+            const originalHtml = btn.innerHTML;
+
+            try {
+                const finalAttachments = state.currentAttachments.map(att => ({
+                    name: att.name,
+                    type: att.type,
+                    size: att.size,
+                    data: att.data
+                }));
+                
+                content = compressHTMLContent(content);
+
+                let noteToSave = {
+                    title, 
+                    content, 
+                    attachments: finalAttachments
+                };
+                
+                noteToSave = sanitizeNoteForFirestore(noteToSave);
+
+                btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> A guardar aula...';
+                
+                if (state.currentNoteId) {
+                    const noteRef = doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes', state.currentNoteId);
+                    await updateDoc(noteRef, noteToSave);
+                    showToast('Nota atualizada na Nuvem!');
+                } else {
+                    const notesRef = collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes');
+                    const newDoc = await addDoc(notesRef, {
+                        ...noteToSave,
+                        subjectId: state.currentSubjectId,
+                        date: Date.now()
+                    });
+                    state.currentNoteId = newDoc.id;
+                    showToast('Aula guardada com sucesso!');
+                }
+                
+                updateViewData(); 
+            } catch (error) {
+                console.error(error);
+                if (error.message.includes('longer than 1048487 bytes')) {
+                    showToast('Erro: A aula ainda é demasiado pesada (>1MB). Remova imagens.', 'error');
+                } else if (error.code === 'permission-denied') {
+                    showToast('Permissão de Gravação Negada! Verifique as Regras de Teste Firestore.', 'error');
+                } else {
+                    showToast('Erro ao guardar apontamento.', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        };
+
+        window.deleteCurrentSubject = function() {
+            if(!state.currentSubjectId) return;
+            const subject = state.subjects.find(s => s.id === state.currentSubjectId);
+            document.getElementById('delete-msg-text').textContent = `Vai apagar a matéria "${subject.name}" e TODAS as suas aulas e anexos. Isto não pode ser desfeito.`;
+            state.itemToDelete = { type: 'subject', id: state.currentSubjectId };
+            openDeleteModalUI();
+        };
+
+        window.openDeleteModal = function(type, id) {
+            state.itemToDelete = { type, id };
+            const text = type === 'note' ? 'Tem a certeza que deseja apagar esta aula e todos os seus anexos na nuvem?' : 'Tem a certeza que deseja apagar este item?';
+            document.getElementById('delete-msg-text').textContent = text;
+            openDeleteModalUI();
+        };
+
+        window.confirmDelete = async function() {
+            if(!state.itemToDelete || !currentUserId) return;
+            
+            const { type, id } = state.itemToDelete;
+            const btn = document.getElementById('btn-confirm-delete');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> A apagar...';
+            btn.disabled = true;
+
+            try {
+                if (type === 'note') {
+                    await deleteDoc(doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes', id));
+                    showToast('Aula apagada.');
+                    setView('list');
+                } 
+                else if (type === 'subject') {
+                    const notesToDelete = state.notes.filter(n => n.subjectId === id);
+                    for (let note of notesToDelete) {
+                        await deleteDoc(doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'notes', note.id));
+                    }
+                    await deleteDoc(doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'subjects', id));
+                    
+                    showToast('Matéria apagada.');
+                    state.currentSubjectId = null;
+                    setView('empty');
+                }
+                else if (type === 'postit') {
+                    await deleteDoc(doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'postits', id));
+                    showToast('Informe removido do mural.');
+                    if (state.view === 'mural') renderMural();
+                }
+                
+                window.closeDeleteModal();
+            } catch (error) {
+                console.error(error);
+                if (error.code === 'permission-denied') showToast('Permissão Negada ao apagar!', 'error');
+                else showToast('Erro ao apagar.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+            state.itemToDelete = null;
+        };
+
+        window.saveSchedule = async function() {
+            if(!currentUserId) return;
+            const btn = document.getElementById('btn-save-schedule');
+            const origHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> A guardar...';
+
+            const days = ['segunda', 'terca', 'quarta', 'quinta', 'sexta'];
+            days.forEach(day => {
+                for (let i = 0; i < 6; i++) {
+                    const input = document.getElementById(`sched-${day}-${i}`);
+                    if (input) state.schedule[day][i] = input.value.trim();
+                }
+            });
+
+            try {
+                const scheduleRef = doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'settings', 'schedule');
+                await setDoc(scheduleRef, { schedule: state.schedule });
+                showToast('Horário guardado com sucesso na Nuvem!');
+            } catch (error) {
+                console.error(error);
+                if (error.code === 'permission-denied') showToast('Sem permissão de gravação! Regras de teste necessárias.', 'error');
+                else showToast('Erro ao guardar horário.', 'error');
+            } finally {
+                btn.innerHTML = origHTML;
+            }
+        };
+
+        // --- SISTEMA DE IMAGENS E ARQUIVOS (DIRETO NO FIRESTORE - LIMITE 600KB) ---
+        window.handleImageUpload = function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                if (file.size > 300 * 1024) {
+                    showToast(`A imagem excede 300KB. Reduza o tamanho ou use uma imagem mais leve.`, 'error');
+                    event.target.value = '';
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800; 
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                        window.execCmd('insertImage', compressedDataUrl);
+                    }
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+            event.target.value = ''; 
+        };
+
+        window.handleFileUpload = function(event) {
+            const files = event.target.files;
+            if (!files.length) return;
+
+            for (let file of files) {
+                if (file.size > 600 * 1024) {
+                    showToast(`O arquivo "${file.name}" excede o limite de 600KB (Restrição do Banco de Dados).`, 'error');
+                    continue;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    state.currentAttachments.push({
+                        name: file.name,
+                        type: file.type || file.name.split('.').pop(),
+                        data: e.target.result,
+                        size: file.size
+                    });
+                    renderAttachments();
+                    showToast(`"${file.name}" anexado! Clique em "Guardar" para o enviar à Nuvem.`, 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+            event.target.value = ''; 
+        };
+
+        function renderAttachments() {
+            const container = document.getElementById('attachments-container');
+            container.innerHTML = '';
+            if (state.currentAttachments.length === 0) return;
+
+            state.currentAttachments.forEach((att, index) => {
+                let icon = 'ph-file';
+                if (att.name.toLowerCase().endsWith('.pdf')) icon = 'ph-file-pdf text-red-500';
+                else if (att.name.toLowerCase().endsWith('.doc') || att.name.toLowerCase().endsWith('.docx')) icon = 'ph-file-doc text-blue-600';
+                else if (att.name.toLowerCase().endsWith('.html')) icon = 'ph-file-html text-orange-500';
+
+                const statusIcon = '<i class="ph ph-database text-blue-500" title="Guardado no Banco de Dados"></i>';
+
+                container.innerHTML += `
+                    <div class="flex items-center gap-3 bg-white border border-slate-200 shadow-sm rounded-lg p-3 text-sm min-w-[200px] max-w-sm transition-all hover:shadow-md">
+                        <div class="bg-slate-50 p-2 rounded-md">
+                            <i class="ph ${icon} text-2xl"></i>
+                        </div>
+                        <div class="flex-1 truncate cursor-pointer hover:text-blue-600" onclick="window.downloadAttachment(${index})" title="Baixar ${att.name}">
+                            <div class="truncate font-bold text-slate-700 hover:text-blue-600 flex items-center gap-2">${att.name}</div>
+                            <div class="text-xs text-slate-400 font-medium flex items-center gap-1">${(att.size / 1024).toFixed(1)} KB ${statusIcon}</div>
+                        </div>
+                        <button onclick="window.removeAttachment(${index})" class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-md transition-colors" title="Remover Anexo">
+                            <i class="ph ph-x font-bold"></i>
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        window.removeAttachment = async function(index) {
+            state.currentAttachments.splice(index, 1);
+            renderAttachments();
+            showToast('Anexo removido. Lembre-se de Guardar a aula para atualizar na nuvem.');
+        };
+
+        window.downloadAttachment = function(index) {
+            const att = state.currentAttachments[index];
+            if (att.data) {
+                const link = document.createElement('a');
+                link.href = att.data;
+                link.download = att.name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        };
+
+        // --- RENDERIZAÇÃO UI ---
+        function renderSidebar() {
+            const listEl = document.getElementById('subject-list');
+            
+            const schedBtn = document.querySelector('button[onclick="window.setView(\'schedule\')"]');
+            if (schedBtn) {
+                if (state.view === 'schedule') {
+                    schedBtn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'text-slate-200');
+                    schedBtn.classList.add('bg-blue-600/20', 'text-blue-400', 'border-blue-500');
+                } else {
+                    schedBtn.classList.add('bg-slate-800', 'hover:bg-slate-700', 'text-slate-200');
+                    schedBtn.classList.remove('bg-blue-600/20', 'text-blue-400', 'border-blue-500');
+                }
+            }
+
+            if(state.subjects.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-slate-500 text-sm mt-4 px-2">Nenhuma matéria registada. Clique em "Nova Matéria".</div>';
+                return;
+            }
+            
+            listEl.innerHTML = '';
+            const sortedSubjects = [...state.subjects].sort((a, b) => a.name.localeCompare(b.name));
+
+            sortedSubjects.forEach(subject => {
+                const isActive = subject.id === state.currentSubjectId && state.view === 'list';
+                const activeClass = isActive 
+                    ? 'bg-blue-600/20 text-blue-400 border-blue-500' 
+                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200 border-transparent';
+                
+                const noteCount = state.notes.filter(n => n.subjectId === subject.id).length;
+
+                listEl.innerHTML += `
+                    <button onclick="window.selectSubject('${subject.id}')" class="w-full text-left px-3 py-2.5 rounded-lg flex items-center justify-between transition-colors border-l-2 ${activeClass} group">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <i class="ph ${subject.icon || 'ph-folder'} text-lg ${isActive ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-400'}"></i>
+                            <span class="truncate font-medium">${subject.name}</span>
+                        </div>
+                        <span class="text-xs bg-slate-800 text-slate-500 px-2 py-0.5 rounded-full ${isActive ? 'bg-blue-900/50 text-blue-300' : ''}">${noteCount}</span>
+                    </button>
+                `;
+            });
+        }
+
+        function renderNotesList() {
+            const gridEl = document.getElementById('notes-grid');
+            const emptyMsg = document.getElementById('empty-notes-msg');
+            gridEl.innerHTML = '';
+            
+            const subjectNotes = state.notes
+                .filter(n => n.subjectId === state.currentSubjectId)
+                .sort((a, b) => (b.date || 0) - (a.date || 0));
+
+            if (subjectNotes.length === 0) {
+                gridEl.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            gridEl.classList.remove('hidden');
+            emptyMsg.classList.add('hidden');
+
+            subjectNotes.forEach(note => {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = note.content || '';
+                const snippet = tempDiv.textContent || tempDiv.innerText || "Apenas ficheiros em anexo...";
+                
+                const attachmentIndicator = (note.attachments && note.attachments.length > 0) 
+                    ? `<span class="bg-indigo-100 text-indigo-600 text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1"><i class="ph ph-paperclip"></i> ${note.attachments.length}</span>` 
+                    : '';
+
+                gridEl.innerHTML += `
+                    <div onclick="window.openNote('${note.id}')" class="bg-white border border-gray-200 p-5 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer group flex flex-col h-48 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div class="flex justify-between items-start mb-3 gap-2">
+                            <h3 class="font-bold text-lg text-slate-800 line-clamp-2 group-hover:text-blue-600 transition-colors">${note.title || 'Sem título'}</h3>
+                            ${attachmentIndicator}
+                        </div>
+                        <p class="text-sm text-slate-500 line-clamp-3 flex-1 italic">${snippet}</p>
+                        <div class="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-slate-400">
+                            <span class="flex items-center gap-1"><i class="ph ph-calendar-blank"></i> ${formatDate(note.date)}</span>
+                            <span class="opacity-0 group-hover:opacity-100 transition-opacity flex items-center text-blue-500 font-medium">Abrir <i class="ph ph-arrow-right ml-1"></i></span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderSchedule() {
+            const tbody = document.getElementById('schedule-tbody');
+            tbody.innerHTML = '';
+            const days = ['segunda', 'terca', 'quarta', 'quinta', 'sexta'];
+            
+            for (let i = 0; i < 6; i++) {
+                let rowHtml = `<tr class="border-b border-gray-100 hover:bg-slate-50 transition-colors">`;
+                rowHtml += `<td class="p-3 text-center text-slate-500 font-medium border-r border-gray-200">${i + 1}º</td>`;
+                
+                days.forEach(day => {
+                    const val = state.schedule[day][i] || '';
+                    rowHtml += `<td class="p-2 border-r border-gray-200 last:border-r-0">
+                        <input type="text" id="sched-${day}-${i}" class="w-full px-3 py-2 bg-transparent border border-transparent hover:border-gray-200 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 rounded-md outline-none transition-all text-sm text-slate-700 font-medium placeholder-slate-300 text-center" placeholder="Livre..." value="${val}">
+                    </td>`;
+                });
+                rowHtml += `</tr>`;
+                tbody.innerHTML += rowHtml;
+            }
+        }
+
+        // --- UTILITÁRIOS E EXPORTAÇÕES ---
+        window.execCmd = function(command, value = null) { document.execCommand(command, false, value); document.getElementById('editor-content').focus(); };
+        window.highlightColor = function(color) { if (!document.execCommand('hiliteColor', false, color)) document.execCommand('backColor', false, color); document.getElementById('editor-content').focus(); };
+        window.insertLink = function() { const url = prompt('Introduza o endereço do link (URL):', 'https://'); if (url) window.execCmd('createLink', url); };
+
+        window.exportHTML = function() {
+            const note = state.notes.find(n => n.id === state.currentNoteId);
+            if (!note) return;
+            const title = note.title || 'Apontamento';
+            const subject = state.subjects.find(s => s.id === note.subjectId)?.name || 'Matéria';
+            const dateObj = new Date(note.date);
+            const dateStr = dateObj.toLocaleDateString('pt-PT');
+            const timeStr = dateObj.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+            const content = document.getElementById('editor-content').innerHTML;
+            
+            let attachmentsInfo = '';
+            if (note.attachments && note.attachments.length > 0) {
+                const list = note.attachments.map(a => `<li>📄 <a href="${a.data||'#'}" download="${a.name}" style="color:#2563eb; text-decoration:none;">${a.name}</a></li>`).join('');
+                attachmentsInfo = `<div class="attachments-list"><h3>Ficheiros Anexados a esta aula:</h3><ul>${list}</ul><p style="font-size:12px;color:#999;">(Pode clicar nos nomes para os descarregar)</p></div><hr>`;
+            }
+
+            const htmlContent = `<!DOCTYPE html><html lang="pt-PT"><head><meta charset="UTF-8"><title>${title} - Book-Porto</title><style>body { font-family: 'Inter', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #334155; line-height: 1.6; padding: 2rem; display: flex; justify-content: center; } .container { background-color: white; max-width: 800px; width: 100%; padding: 3rem; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); position: relative; overflow: hidden; min-height: 29.7cm; } .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.1; pointer-events: none; z-index: 0; width: 400px; } .header { background-color: #0f172a; color: white; padding: 20px 30px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 4px solid #3b82f6; position: relative; z-index: 1; } .header h1 { margin: 0; font-size: 24px; color: #f8fafc; } .header-info { text-align: right; font-size: 14px; } .header-info div { margin-bottom: 4px; } .header-info strong { color: #f8fafc; } .header-info span { color: #94a3b8; } .content { position: relative; z-index: 1; color: #374151; } .content img { max-width: 100%; height: auto; border-radius: 4px; margin: 1em 0; } .content p { margin-bottom: 1em; } .content h1, .content h2, .content h3 { font-weight: bold; margin-bottom: 0.5em; margin-top: 1em; color: #0f172a; } .content h1 { font-size: 2em; } .content h2 { font-size: 1.5em; } .content ul { list-style-type: disc; margin-left: 2rem; margin-bottom: 1em; } .content ol { list-style-type: decimal; margin-left: 2rem; margin-bottom: 1em; } hr { border: 0; border-top: 2px solid #e2e8f0; margin: 2em 0; } a { color: #2563eb; } .attachments-list { background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px dashed #cbd5e1; margin-bottom: 20px;} .attachments-list h3 { margin-top: 0; font-size: 16px; color: #475569;} .attachments-list ul { margin-bottom: 10px; list-style-type: none; margin-left: 0; padding-left: 0;}</style></head><body><div class="container"><svg class="watermark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M224,120v8a96.11,96.11,0,0,1-88,95.66V184a16,16,0,0,0-16-16h-4V102.59A32,32,0,1,0,100,102.59V168h-4a16,16,0,0,0-16,16v39.66A96.11,96.11,0,0,1,32,128v-8a8,8,0,0,1,16,0v8a80.1,80.1,0,0,0,72,79.6V184h16v23.6A80.1,80.1,0,0,0,208,128v-8a8,8,0,0,1,16,0ZM128,56a16,16,0,1,0,16,16A16,16,0,0,0,128,56Z" fill="#0f172a"/></svg><div class="header"><h1>${title}</h1><div class="header-info"><div style="margin-bottom: 8px; color: #fbbf24; font-size: 15px;"><strong>Aluno:</strong> Welligton Luis F. &nbsp;|&nbsp; <strong>Turma:</strong> PORTOS - 100</div><div><span>Disciplina:</span> <strong>${subject}</strong></div><div><span>Data:</span> <strong>${dateStr}</strong> &nbsp;|&nbsp; <span>Horário:</span> <strong>${timeStr}</strong></div></div></div><div class="content">${attachmentsInfo}${content}</div></div></body></html>`;
+
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${title}.html`; link.click();
+            showToast('HTML descarregado com sucesso!');
+        };
+
+        window.exportPDF = function() {
+            const note = state.notes.find(n => n.id === state.currentNoteId);
+            if (!note) return;
+            const title = note.title || 'Apontamento';
+            const subject = state.subjects.find(s => s.id === note.subjectId)?.name || 'Matéria';
+            const dateObj = new Date(note.date);
+            const dateStr = dateObj.toLocaleDateString('pt-PT');
+            const timeStr = dateObj.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+            const elementToPrint = document.createElement('div');
+            const content = document.getElementById('editor-content').innerHTML;
+            
+            let attachmentsInfo = '';
+            if (note.attachments && note.attachments.length > 0) {
+                const list = note.attachments.map(a => `<p style="margin:2px 0; color:#475569;">📄 ${a.name}</p>`).join('');
+                attachmentsInfo = `<div style="background: #f8fafc; padding: 10px; border-radius: 4px; border: 1px solid #e2e8f0; margin-bottom: 15px;"><strong style="color:#0f172a; font-size:12px;">Arquivos Anexados nesta aula:</strong><br>${list}</div>`;
+            }
+
+            elementToPrint.innerHTML = `<div style="font-family: Arial, sans-serif; color: #333; padding: 10px;"><div style="background-color: #0f172a; padding: 20px; border-radius: 8px; margin-bottom: 30px; border-bottom: 4px solid #3b82f6;"><table width="100%" style="border: none; margin: 0; padding: 0;"><tr><td style="vertical-align: middle;"><h1 style="margin: 0; font-size: 24px; color: #ffffff;">${title}</h1></td><td style="text-align: right; vertical-align: middle; font-size: 14px;"><div style="margin-bottom: 8px; color: #fbbf24; font-size: 13px;"><strong>Aluno:</strong> Welligton Luis F. <br> <strong>Turma:</strong> PORTOS - 100</div><div style="margin-bottom: 4px; color: #94a3b8;">Disciplina: <strong style="color: #ffffff;">${subject}</strong></div><div style="color: #94a3b8;">Data: <span style="color: #ffffff;">${dateStr}</span> &nbsp;|&nbsp; Horário: <span style="color: #ffffff;">${timeStr}</span></div></td></tr></table></div><div style="line-height: 1.6; font-size: 14px; position: relative; z-index: 10;">${attachmentsInfo}${content}</div></div>`;
+            
+            showToast('A gerar PDF...');
+            const canvas = document.createElement('canvas'); canvas.width = 600; canvas.height = 600;
+            const ctx = canvas.getContext('2d'); const img = new Image();
+            const svgStr = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="600" height="600"><path d="M224,120v8a96.11,96.11,0,0,1-88,95.66V184a16,16,0,0,0-16-16h-4V102.59A32,32,0,1,0,100,102.59V168h-4a16,16,0,0,0-16,16v39.66A96.11,96.11,0,0,1,32,128v-8a8,8,0,0,1,16,0v8a80.1,80.1,0,0,0,72,79.6V184h16v23.6A80.1,80.1,0,0,0,208,128v-8a8,8,0,0,1,16,0ZM128,56a16,16,0,1,0,16,16A16,16,0,0,0,128,56Z" fill="#0f172a"/></svg>';
+            img.src = 'data:image/svg+xml;base64,' + btoa(svgStr);
+            img.onload = () => {
+                ctx.globalAlpha = 0.12; 
+                ctx.drawImage(img, 0, 0, 600, 600);
+                const watermarkDataUrl = canvas.toDataURL('image/png');
+                const opt = { margin: [10, 15, 15, 15], filename: `${title}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+                html2pdf().set(opt).from(elementToPrint).toPdf().get('pdf').then(function (pdf) {
+                    const totalPages = pdf.internal.getNumberOfPages();
+                    for (let i = 1; i <= totalPages; i++) { pdf.setPage(i); pdf.addImage(watermarkDataUrl, 'PNG', 55, 98.5, 100, 100); }
+                }).save().then(() => showToast('PDF descarregado com sucesso!'));
+            };
+        };
+
+        window.exportWord = function() {
+            const note = state.notes.find(n => n.id === state.currentNoteId);
+            if (!note) return;
+            const title = note.title || 'Apontamento';
+            const subject = state.subjects.find(s => s.id === note.subjectId)?.name || 'Matéria';
+            const dateObj = new Date(note.date);
+            const dateStr = dateObj.toLocaleDateString('pt-PT');
+            const timeStr = dateObj.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+            const content = document.getElementById('editor-content').innerHTML;
+            
+            let attachmentsInfo = '';
+            if (note.attachments && note.attachments.length > 0) {
+                const list = note.attachments.map(a => `<li>📄 ${a.name}</li>`).join('');
+                attachmentsInfo = `<div style="border: 1px dotted #ccc; padding: 10px; margin-bottom: 15px;"><strong>Ficheiros Anexados nesta aula:</strong><ul>${list}</ul></div>`;
+            }
+
+            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export HTML To Doc</title></head><body>";
+            const footer = "</body></html>";
+            
+            const svgBg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="600" height="600"><path d="M224,120v8a96.11,96.11,0,0,1-88,95.66V184a16,16,0,0,0-16-16h-4V102.59A32,32,0,1,0,100,102.59V168h-4a16,16,0,0,0-16,16v39.66A96.11,96.11,0,0,1,32,128v-8a8,8,0,0,1,16,0v8a80.1,80.1,0,0,0,72,79.6V184h16v23.6A80.1,80.1,0,0,0,208,128v-8a8,8,0,0,1,16,0ZM128,56a16,16,0,1,0,16,16A16,16,0,0,0,128,56Z" fill="#e2e8f0"/></svg>');
+            
+            const htmlContent = `${header}<div style="font-family: Arial, sans-serif; background-image: url('${svgBg}'); background-repeat: no-repeat; background-position: center center;"><div style="background-color: #0f172a; padding: 20px; margin-bottom: 20px;"><table width="100%" style="border: none; margin: 0; padding: 0;"><tr><td><h1 style="color: #ffffff; margin: 0; font-size: 24px;">${title}</h1></td><td style="text-align: right; color: #ffffff; font-size: 12px;"><p style="margin: 0 0 8px 0; color: #fbbf24;"><strong>Aluno:</strong> Welligton Luis F. | <strong>Turma:</strong> PORTOS - 100</p><p style="margin: 0 0 5px 0;">Disciplina: <strong>${subject}</strong></p><p style="margin: 0;">Data: ${dateStr} | Horário: ${timeStr}</p></td></tr></table></div>${attachmentsInfo}${content}</div>${footer}`;
+
+            const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = title + '.doc'; link.click(); showToast('Word descarregado!');
+        };
+
+        window.toggleSidebar = function() {
+            const sidebar = document.getElementById('sidebar'); const overlay = document.getElementById('mobile-overlay');
+            if (sidebar.classList.contains('-translate-x-full')) { sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden'); setTimeout(() => overlay.classList.remove('opacity-0'), 10); } 
+            else { sidebar.classList.add('-translate-x-full'); overlay.classList.add('opacity-0'); setTimeout(() => overlay.classList.add('hidden'), 300); }
+        };
+
+        window.openSubjectModal = function() {
+            const modal = document.getElementById('modal-subject'); const content = document.getElementById('modal-subject-content');
+            document.getElementById('subject-name').value = ''; modal.classList.remove('hidden');
+            setTimeout(() => { modal.classList.add('opacity-100'); content.classList.remove('scale-95'); content.classList.add('scale-100'); document.getElementById('subject-name').focus(); }, 10);
+            if(window.innerWidth < 1024) window.toggleSidebar();
+        };
+
+        window.closeSubjectModal = function() {
+            const modal = document.getElementById('modal-subject'); const content = document.getElementById('modal-subject-content');
+            content.classList.remove('scale-100'); content.classList.add('scale-95'); modal.classList.remove('opacity-100');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        };
+
+        function openDeleteModalUI() {
+            const modal = document.getElementById('modal-delete'); const content = document.getElementById('modal-delete-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => { modal.classList.add('opacity-100'); content.classList.remove('scale-95'); content.classList.add('scale-100'); }, 10);
+        }
+
+        window.closeDeleteModal = function() {
+            const modal = document.getElementById('modal-delete'); const content = document.getElementById('modal-delete-content');
+            content.classList.remove('scale-100'); content.classList.add('scale-95'); modal.classList.remove('opacity-100');
+            setTimeout(() => { modal.classList.add('hidden'); state.itemToDelete = null; }, 300);
+        };
+
+        window.handleSubjectKeyPress = function(e) { if (e.key === 'Enter') window.saveSubject(); };
+
+        function formatDate(timestamp) {
+            if(!timestamp) return 'Sem data'; const date = new Date(timestamp);
+            return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date);
+        }
+// --- LÓGICA DO MURAL DE INFORMES (POST-ITS) ---
+        
+        window.renderMural = function() {
+            const gridEl = document.getElementById('mural-grid');
+            const emptyMsg = document.getElementById('empty-mural-msg');
+            
+            const btnMural = document.querySelector('button[onclick="window.setView(\'mural\')"]');
+            if (btnMural) {
+                if (state.view === 'mural') {
+                    btnMural.classList.add('bg-yellow-600/20', 'text-yellow-400', 'border-yellow-500');
+                    btnMural.classList.remove('bg-yellow-600', 'text-white');
+                } else {
+                    btnMural.classList.remove('bg-yellow-600/20', 'text-yellow-400', 'border-yellow-500');
+                    btnMural.classList.add('bg-yellow-600', 'text-white');
+                }
+            }
+
+            if (state.postits.length === 0) {
+                gridEl.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            gridEl.classList.remove('hidden');
+            emptyMsg.classList.add('hidden');
+            gridEl.innerHTML = '';
+
+            // Ordena os mais recentes primeiro
+            const sortedPostits = [...state.postits].sort((a, b) => b.date - a.date);
+
+            sortedPostits.forEach(postit => {
+                const colorClass = postit.color || 'bg-yellow-200';
+                const textColor = 'text-gray-800'; // Contraste para cores pastéis
+
+                gridEl.innerHTML += `
+                    <div class="${colorClass} p-5 rounded-sm shadow-md hover:shadow-lg transition-all relative group flex flex-col min-h-[200px] border border-black/5 transform hover:-translate-y-1" style="border-bottom-right-radius: 1.5rem;">
+                        <!-- Efeito de Pin do Post-it -->
+                        <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-6 h-6 bg-red-500 rounded-full shadow-sm border-2 border-white flex items-center justify-center z-10">
+                            <div class="w-2 h-2 bg-red-900 rounded-full opacity-50"></div>
+                        </div>
+                        
+                        <!-- Ações (Editar/Apagar) -->
+                        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
+                            <button onclick="window.openPostitModal('${postit.id}')" class="p-1.5 bg-white/50 hover:bg-white rounded text-gray-700 transition-colors" title="Editar">
+                                <i class="ph ph-pencil-simple"></i>
+                            </button>
+                            <button onclick="window.openDeleteModal('postit', '${postit.id}')" class="p-1.5 bg-white/50 hover:bg-red-50 hover:text-red-600 rounded text-gray-700 transition-colors" title="Apagar">
+                                <i class="ph ph-trash"></i>
+                            </button>
+                        </div>
+
+                        <div class="mt-2 flex-1">
+                            ${postit.title ? `<h3 class="font-bold text-lg mb-2 ${textColor}">${postit.title}</h3>` : ''}
+                            <p class="${textColor} whitespace-pre-wrap font-medium text-sm leading-relaxed">${postit.content}</p>
+                        </div>
+                        
+                        <div class="mt-4 pt-3 border-t border-black/10 text-[10px] uppercase tracking-wider font-bold opacity-50 ${textColor}">
+                            ${formatDate(postit.date)}
+                        </div>
+                    </div>
+                `;
+            });
+        };
+
+        window.openPostitModal = function(id = null) {
+            const modal = document.getElementById('modal-postit');
+            const content = document.getElementById('modal-postit-content');
+            const titleInput = document.getElementById('postit-title');
+            const contentInput = document.getElementById('postit-content');
+            const idInput = document.getElementById('postit-id');
+            const modalTitle = document.getElementById('postit-modal-title');
+
+            if (id) {
+                const postit = state.postits.find(p => p.id === id);
+                if (postit) {
+                    modalTitle.textContent = "Editar Informe";
+                    idInput.value = id;
+                    titleInput.value = postit.title || '';
+                    contentInput.value = postit.content || '';
+                    window.selectPostitColor(postit.color || 'bg-yellow-200');
+                }
+            } else {
+                modalTitle.textContent = "Novo Informe";
+                idInput.value = '';
+                titleInput.value = '';
+                contentInput.value = '';
+                window.selectPostitColor('bg-yellow-200');
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => { 
+                modal.classList.add('opacity-100'); 
+                content.classList.remove('scale-95'); 
+                content.classList.add('scale-100'); 
+                contentInput.focus(); 
+            }, 10);
+            
+            if(window.innerWidth < 1024 && state.view !== 'mural') window.toggleSidebar();
+        };
+
+        window.closePostitModal = function() {
+            const modal = document.getElementById('modal-postit');
+            const content = document.getElementById('modal-postit-content');
+            content.classList.remove('scale-100'); 
+            content.classList.add('scale-95'); 
+            modal.classList.remove('opacity-100');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        };
+
+        window.selectPostitColor = function(colorClass) {
+            document.getElementById('postit-color').value = colorClass;
+            const buttons = document.querySelectorAll('.color-btn');
+            buttons.forEach(btn => btn.classList.replace('border-gray-800', 'border-transparent'));
+            document.getElementById(`color-${colorClass}`).classList.replace('border-transparent', 'border-gray-800');
+        };
+
+        window.savePostit = async function() {
+            const id = document.getElementById('postit-id').value;
+            const title = document.getElementById('postit-title').value.trim();
+            const content = document.getElementById('postit-content').value.trim();
+            const color = document.getElementById('postit-color').value;
+            const btn = document.getElementById('btn-save-postit');
+
+            if (!content || !currentUserId) {
+                document.getElementById('postit-content').focus();
+                return;
+            }
+
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Guardando...';
+            btn.disabled = true;
+
+            try {
+                const postitData = {
+                    title: title,
+                    content: content,
+                    color: color,
+                    date: Date.now()
+                };
+
+                if (id) {
+                    const docRef = doc(db, 'artifacts', currentAppId, 'users', currentUserId, 'postits', id);
+                    await updateDoc(docRef, postitData);
+                    showToast('Informe atualizado!');
+                } else {
+                    const colRef = collection(db, 'artifacts', currentAppId, 'users', currentUserId, 'postits');
+                    await addDoc(colRef, postitData);
+                    showToast('Novo informe fixado no mural!');
+                }
+
+                window.closePostitModal();
+            } catch (error) {
+                console.error("Erro ao salvar post-it", error);
+                if (error.code === 'permission-denied') showToast('Sem permissão. Verifique Firestore.', 'error');
+                else showToast('Erro ao guardar o informe.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        };
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast'); const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = message;
+            if(type === 'error') icon.className = 'ph ph-warning-circle text-red-400 text-xl'; else icon.className = 'ph ph-check-circle text-green-400 text-xl';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+    </script>
+</body>
+</html>
